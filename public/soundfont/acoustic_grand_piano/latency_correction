@@ -1,0 +1,19 @@
+//실시간 동기화(레이턴시 보정)
+socket.emit("sync", Date.now());
+
+socket.on("sync", serverTime=>{
+   window.timeOffset = serverTime - Date.now();
+});
+
+
+
+
+
+
+
+
+
+// 서버
+socket.on("sync", clientTime=>{
+   socket.emit("sync", Date.now());
+});

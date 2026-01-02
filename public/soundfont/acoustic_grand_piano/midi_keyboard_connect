@@ -1,0 +1,8 @@
+navigator.requestMIDIAccess().then(midi=>{
+  for (let input of midi.inputs.values()){
+    input.onmidimessage = msg=>{
+      let note = Tone.Frequency(msg.data[1],"midi").toNote();
+      play(note);
+    }
+  }
+});

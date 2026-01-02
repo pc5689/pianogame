@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Online Piano Multiplayer</title>
+<style>
+/* 기존 스타일 그대로 사용 */
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: linear-gradient(to bottom, #4a6cb3, #2c3e70);
+    color: #fff;
+}
+header { text-align: center; padding: 20px; font-size: 2em; font-weight: bold; }
+.container { display: flex; justify-content: space-around; padding: 20px; }
+.chat, .instructions {
+    background-color: rgba(0,0,0,0.5); padding: 15px; border-radius: 10px;
+    width: 300px; height: 200px; display: flex; flex-direction: column; justify-content: space-between;
+}
+.chat-messages { flex-grow: 1; overflow-y: auto; margin-bottom: 10px; }
+.chat-messages div { margin: 3px 0; }
+.chat input { padding: 5px; border-radius: 5px; border: none; flex-grow: 1; }
+.chat button { padding: 5px 10px; margin-left: 5px; border: none; border-radius: 5px; background-color: #3498db; color: #fff; cursor: pointer; }
+.players-online { text-align: right; padding: 0 20px; margin-bottom: 10px; }
+.keyboard { display: flex; justify-content: center; margin: 20px 0; position: relative; }
+.key { width: 40px; height: 200px; margin: 1px; background: white; border: 1px solid #000; position: relative; z-index: 1; text-align: center; line-height: 200px; font-weight: bold; color: #000; user-select: none; cursor: pointer; }
+.black-key { width: 30px; height: 120px; background: black; color: #fff; position: absolute; top: 0; z-index: 2; margin-left: -15px; }
+.player-indicator { position: absolute; top: -20px; padding: 2px 5px; border-radius: 5px; font-size: 0.8em; color: #fff; }
+.alice { background-color: #e74c3c; }
+.bob { background-color: #3498db; }
+.guest { background-color: #2ecc71; }
+.controls { text-align: center; margin-bottom: 30px; }
+.controls button { padding: 10px 20px; margin: 5px; font-size: 1em; border: none; border-radius: 5px; cursor: pointer; }
+.record { background-color: #2980b9; color: #fff; }
+.stop { background-color: #7f8c8d; color: #fff; }
+</style>
+</head>
+<body>
+<header>Online Piano Multiplayer</header>
+<div class="players-online">Players Online: 3</div>
+<div class="container">
+    <div class="chat">
+        <div class="chat-messages" id="chat-messages"></div>
+        <div style="display:flex;">
+            <input type="text" id="chat-input" placeholder="Type a message...">
+            <button id="send-chat">Send</button>
+        </div>
+    </div>
+    <div class="instructions">
+        <div><strong>Instructions</strong></div>
+        <ol>
+            <li>Use your keyboard or click keys to play notes.</li>
+            <li>See others play in real-time.</li>
+            <li>Enjoy making music together!</li>
+        </ol>
+    </div>
+</div>
+
+<div class="keyboard" id="keyboard">
+    <div class="key" data-note="C">A</div>
+    <div class="key" data-note="D">S</div>
+    <div class="key" data-note="E">D</div>
+    <div class="key" data-note="F">F<div class="player-indicator alice">Alice</div></div>
+    <div class="key" data-note="G">G<div class="player-indicator bob">Bob</div></div>
+    <div class="key" data-note="A">H<div class="player-indicator guest">Guest</div></div>
+    <div class="key" data-note="B">J</div>
+</div>
+
+<div class="controls">
+    <button class="record" id="record">Record</button>
+    <button class="stop" id="stop">Stop</button>
+</div>
+
+<script>
+// --- Web Audio API 피아노 사운드 ---
+const AudioContext = window.AudioContext || window.webkitAudioContext;
+const audioCtx = new AudioContext();
+
+function playTone(freq) {
+    const oscillator = audioCtx.createOscillator();
+    const gainNode = audioCtx.createGain();
+    oscillator.type = 'sine';
+    oscillator.frequency.value = freq;
+    oscillator.connect(gainNode);
+    gainNode.connect(audioCtx.destination);
+    oscillator.start();
+    gainNode.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 1);
+    oscillator.stop(audioCtx.currentTime + 1);
+}
+
+const noteFreq = {
+    'C': 261.63,
+    'D': 293.66,
+    'E': 329.63,
+    'F': 349.23,
+    'G': 392.00,
+    'A': 440.00,
+    'B': 493.88
+};
+
+// --- 키보드 클릭 및 키보드 이벤트 ---
+document.querySelectorAll('.key').forEach(key => {
+    key.addEventListener('click', () => {
+        const note = key.dataset.note;
+        playTone(noteFreq[note]);
+        sendPlay(note); // 멀티플레이어 전송
+    });
+});
+
+document.addEventListener('keydown', e => {
+    const keyMap = { 'a':'C','s':'D','d':'E','f':'F','g':'G','h':'A','j':'B' };
+    const note = keyMap[e.key.toLowerCase()];
+    if(note) playTone(noteFreq[note]);
+});
+
+// --- 채팅 기능 ---
+const chatInput = document.getElementById('chat-input');
+const chatMessages = document.getElementById('chat-messages');
+document.getElementById('send-chat').addEventListener('click', () => {
+    const msg = chatInput.value.trim();
+    if(msg) {
+        addChatMessage('You', msg);
+        chatInput.value = '';
+        // 서버 전송 코드 위치
+    }
+});
+
+function addChatMessage(user, msg) {
+    const div = document.createElement('div');
+    div.innerHTML = `<strong>${user}:</strong> ${msg}`;
+    chatMessages.appendChild(div);
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+}
+
+// --- 멀티플레이어 시뮬레이션 ---
+function sendPlay(note) {
+    console.log('Play note:', note);
+    // 실제 WebSocket 서버에 전송
+}
+</script>
+</body>
+</html>
